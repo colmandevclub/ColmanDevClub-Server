@@ -8,6 +8,7 @@
 - [Spec reconciliation 2026-11-14](https://github.com/colmandevclub/ColmanDevClub-New-Website/blob/main/docs/specs/reconciliation-2026-11-14.md) (S-0.22): Cloudinary storage (T-21), T-23 – T-25, open evidence items
 - [How we work (SDD)](https://github.com/colmandevclub/ColmanDevClub-New-Website/blob/main/docs/sdd/README.md) · [Worked example](https://github.com/colmandevclub/ColmanDevClub-New-Website/blob/main/docs/sdd/example-R-20.4.md) · [Templates](https://github.com/colmandevclub/ColmanDevClub-New-Website/tree/main/docs/sdd/templates)
 - [Email service and templates (S-1.2 / KAN-18)](docs/email.md): configuration, typed template contracts, safe development previews, delivery-failure policy and review evidence.
+- [Runbook](docs/runbook.md): MongoDB setup (one shared database), environment names, at-rest encryption evidence.
 
 ## API documentation (S-0.12 / KAN-62, T-23, T-12)
 
@@ -146,3 +147,21 @@ also use fixed codes. Responses include `X-Request-ID` for correlation.
 Import configured Mongoose from `src/config/mongoose.ts`; `sanitizeFilter` and
 `strictQuery` are enabled globally at app startup. Routes must still validate and
 explicitly select allowed filter fields before querying.
+
+## MongoDB connection (S-0.20 / KAN-112, T-20)
+
+There is **one** shared Atlas database for local, preview and production; tests
+use `mongodb-memory-server` and refuse non-localhost URIs. Database-backed domain
+routers mount `requireDatabase` first:
+
+```ts
+import { requireDatabase } from '../../middleware/database.js'
+
+const router = express.Router()
+router.use(requireDatabase) // cached connection (globalThis, maxPoolSize 5); 503 if unavailable
+router.post('/example', rateLimit(/* … */), validate(bodySchema), controller)
+```
+
+Services then use Mongoose models directly; `bufferCommands` is off, so a query
+outside a `requireDatabase` route fails fast instead of hanging. Health and docs
+never connect. Setup, environment names and safety rules: [docs/runbook.md](docs/runbook.md).

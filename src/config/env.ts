@@ -25,7 +25,15 @@ export const envSchema = z
       }, 'APP_ORIGIN must be an HTTPS origin without credentials, a path, query or fragment')
       .transform((value) => new URL(value).origin)
       .optional(),
-    MONGODB_URI: z.string().url().optional(), //TODO: Make this required once you connect a real DB
+    // Optional locally and in tests (health and the email tester need no database);
+    // required for every deployed environment below. Never echoed: issues report the field only.
+    MONGODB_URI: z
+      .string()
+      .regex(
+        /^mongodb(\+srv)?:\/\/[^/?#\s]+/,
+        'MONGODB_URI must be a mongodb:// or mongodb+srv:// URI',
+      )
+      .optional(),
     EMAIL_ADAPTER: z.enum(['console', 'gmail', 'test']).optional(),
     GMAIL_USER: z.email().max(254).optional(),
     GMAIL_APP_PASSWORD: z
@@ -55,6 +63,17 @@ export const envSchema = z
     const production =
       value.VERCEL_ENV === 'production' ||
       (value.NODE_ENV === 'production' && value.VERCEL_ENV !== 'preview')
+    const deployed = production || value.VERCEL_ENV === 'preview'
+    if (deployed && !value.MONGODB_URI) {
+      ctx.addIssue({ code: 'custom', path: ['MONGODB_URI'], message: 'MONGODB_URI is required' })
+    } else if (deployed && !value.MONGODB_URI?.startsWith('mongodb+srv://')) {
+      // R-44.1: Atlas SRV connections use TLS.
+      ctx.addIssue({
+        code: 'custom',
+        path: ['MONGODB_URI'],
+        message: 'Deployed environments require a TLS mongodb+srv:// URI',
+      })
+    }
     const adapter = value.EMAIL_ADAPTER
     if (production && adapter !== 'gmail') {
       ctx.addIssue({

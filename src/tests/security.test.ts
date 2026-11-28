@@ -408,6 +408,7 @@ describe('R-44.1 configured site origin', () => {
       APP_ORIGIN: 'https://Club.example/',
       GMAIL_USER: 'club@example.com',
       GMAIL_APP_PASSWORD: 'abcdefghijklmnop',
+      MONGODB_URI: 'mongodb+srv://app:pw@cluster0.example.mongodb.net/club',
     })
     expect(result.APP_ORIGIN).toBe('https://club.example')
   })
