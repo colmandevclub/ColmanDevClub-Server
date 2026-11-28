@@ -7,6 +7,7 @@ export const errorDefinitions = {
   PAYLOAD_TOO_LARGE: { status: 413, message: 'Request body is too large.' },
   RATE_LIMITED: { status: 429, message: 'Too many requests. Please try again later.' },
   INTERNAL_SERVER_ERROR: { status: 500, message: 'An unexpected error occurred.' },
+  SERVICE_UNAVAILABLE: { status: 503, message: 'Service temporarily unavailable.' },
 } as const
 
 export type ErrorCode = keyof typeof errorDefinitions

@@ -529,13 +529,15 @@ describe('T-22 Gmail SMTP adapter', () => {
 
 describe('T-22 validated adapter configuration', () => {
   const gmail = { GMAIL_USER: 'club@example.com', GMAIL_APP_PASSWORD: 'abcd efgh ijkl mnop' }
+  // Deployed environments also require the database (T-20).
+  const db = { MONGODB_URI: 'mongodb+srv://app:pw@cluster0.example.mongodb.net/club' }
 
   it.each([
     [{}, 'console'],
     [{ NODE_ENV: 'test' }, 'test'],
-    [{ NODE_ENV: 'production', VERCEL_ENV: 'preview', APP_ORIGIN: origin }, 'console'],
-    [{ NODE_ENV: 'production', APP_ORIGIN: origin, ...gmail }, 'gmail'],
-    [{ VERCEL_ENV: 'production', APP_ORIGIN: origin, ...gmail }, 'gmail'],
+    [{ NODE_ENV: 'production', VERCEL_ENV: 'preview', APP_ORIGIN: origin, ...db }, 'console'],
+    [{ NODE_ENV: 'production', APP_ORIGIN: origin, ...gmail, ...db }, 'gmail'],
+    [{ VERCEL_ENV: 'production', APP_ORIGIN: origin, ...gmail, ...db }, 'gmail'],
   ])('T-22 selects a safe default adapter for %j', (input, adapter) => {
     expect(envSchema.parse(input).EMAIL_ADAPTER).toBe(adapter)
   })
@@ -547,7 +549,7 @@ describe('T-22 validated adapter configuration', () => {
     { NODE_ENV: 'development', VERCEL_ENV: 'production' },
     { NODE_ENV: 'test', VERCEL_ENV: 'production' },
   ])('T-22 requires APP_ORIGIN for production signals: %j', (signals) => {
-    const input = { ...signals, ...gmail }
+    const input = { ...signals, ...gmail, ...db }
     const result = envSchema.safeParse(input)
     expect(result.success).toBe(false)
     if (!result.success) {
